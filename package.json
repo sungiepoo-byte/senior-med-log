@@ -1,0 +1,16 @@
+{
+  "name": "senior-med-log",
+  "version": "1.0.0",
+  "private": true,
+  "description": "효도 약수첩 — 큰글씨 약 복용 관리 (PWA + Android AAB)",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

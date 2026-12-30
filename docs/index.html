@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E6B4E">
+<meta name="description" content="큰글씨로 한 번에 체크하는 약 복용 관리 — 오늘의 약, 달력 기록, 보호자 연락">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="효도 약수첩">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>효도 약수첩 · 큰글씨 약 복용 관리</title>
+<style>
+  :root {
+    --scale: 1;
+    --ground: #F5F6F8;
+    --card: #FFFFFF;
+    --fill: #EEF0F3;
+    --text: #0F1115;
+    --quiet: #4B525C;
+    --faint: #7A828D;
+    --key: #0F1115;
+    --on-key: #FFFFFF;
+    --ok: #0A6B46;
+    --ok-bg: #E3F6EE;
+    --ok-line: #0A6B46;
+    --warn: #A84A00;
+    --warn-bg: #FFF1E0;
+    --bad: #B42318;
+    --bad-bg: #FDECEA;
+    --morning: #B45309;
+    --noon: #0369A1;
+    --evening: #6D28D9;
+    --night: #334155;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1115;
+      --card: #1A1D24;
+      --fill: rgba(255,255,255,0.09);
+      --text: #F7F8FA;
+      --quiet: #C8CDD6;
+      --faint: #8F96A3;
+      --key: #F7F8FA;
+      --on-key: #0F1115;
+      --ok: #5AE2AB;
+      --ok-bg: rgba(90,226,171,0.16);
+      --ok-line: #5AE2AB;
+      --warn: #FFB866;
+      --warn-bg: rgba(255,184,102,0.16);
+      --bad: #FF8077;
+      --bad-bg: rgba(255,128,119,0.16);
+      --morning: #FBBF24;
+      --noon: #38BDF8;
+      --evening: #C084FC;
+      --night: #CBD5E1;
+    }
+  }
+  body.fs-lg { --scale: 1.15; }
+  body.fs-xl { --scale: 1.3; }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-size: calc(18px * var(--scale));
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 16px calc(108px + env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .date-big {
+    margin: 0;
+    font-size: calc(26px * var(--scale));
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .app-sub {
+    margin: 4px 0 0;
+    font-size: calc(15px * var(--scale));
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .fs-toggle {
+    flex: 0 0 auto;
+    border: none;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0 14px;
+    min-height: 46px;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .fs-toggle:active, .btn:active, .med-card:active, .tab-btn:active, .chip:active {
+    transform: scale(0.97);
+  }
+
+  /* Progress Banner */
+  .summary-card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 18px 18px;
+    margin-bottom: 18px;
+  }
+  .summary-card.all-done {
+    background: var(--ok-bg);
+  }
+  .summary-title {
+    margin: 0;
+    font-size: calc(22px * var(--scale));
+    font-weight: 900;
+    line-height: 1.3;
+  }
+  .summary-card.all-done .summary-title {
+    color: var(--ok);
+  }
+  .summary-bar {
+    margin-top: 12px;
+    height: 14px;
+    background: var(--fill);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .summary-card.all-done .summary-bar {
+    background: rgba(10,107,70,0.18);
+  }
+  .summary-fill {
+    height: 100%;
+    background: var(--ok);
+    border-radius: 999px;
+    transition: width 220ms ease-out;
+  }
+  .summary-note {
+    margin: 10px 0 0;
+    font-size: calc(15px * var(--scale));
+    color: var(--quiet);
+    font-weight: 600;
+  }
+
+  /* Slot Group */
+  .slot-group {
+    margin-bottom: 20px;
+  }
+  .slot-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px 4px;
+    font-size: calc(20px * var(--scale));
+    font-weight: 900;
+  }
+  .slot-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .slot-dot.morning { background: var(--morning); }
+  .slot-dot.noon { background: var(--noon); }
+  .slot-dot.evening { background: var(--evening); }
+  .slot-dot.night { background: var(--night); }
+
+  /* Giant Medicine Card */
+  .med-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .med-card {
+    width: 100%;
+    text-align: left;
+    border: 2px solid transparent;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 22px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .med-card.done {
+    background: var(--ok-bg);
+    border-color: var(--ok-line);
+  }
+  .med-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .med-name {
+    font-size: calc(23px * var(--scale));
+    font-weight: 900;
+    line-height: 1.25;
+    margin: 0;
+  }
+  .med-card.done .med-name {
+    color: var(--ok);
+  }
+  .med-memo {
+    margin: 6px 0 0;
+    font-size: calc(16px * var(--scale));
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .med-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: calc(14px * var(--scale));
+    font-weight: 800;
+    background: var(--fill);
+    color: var(--quiet);
+  }
+  .tag.ok { background: rgba(10,107,70,0.14); color: var(--ok); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+
+  .check-pill {
+    flex: 0 0 auto;
+    min-width: calc(96px * var(--scale));
+    min-height: calc(64px * var(--scale));
+    border-radius: 18px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: calc(17px * var(--scale));
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .med-card.done .check-pill {
+    background: var(--ok);
+    color: #FFFFFF;
+  }
+
+  /* Generic card */
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 58px;
+    padding: 0 18px;
+    border-radius: 16px;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-size: calc(17px * var(--scale));
+    font-weight: 800;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 120ms ease-out;
+  }
+  .btn.primary { background: var(--key); color: var(--on-key); }
+  .btn.ok { background: var(--ok); color: #FFFFFF; }
+  .btn.danger { background: var(--bad-bg); color: var(--bad); }
+
+  /* Calendar */
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .cal-title {
+    margin: 0;
+    font-size: calc(22px * var(--scale));
+    font-weight: 900;
+  }
+  .cal-nav {
+    width: 50px;
+    height: 50px;
+    border: none;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .cal-dow {
+    font-size: calc(14px * var(--scale));
+    font-weight: 800;
+    color: var(--quiet);
+    padding: 4px 0;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text);
+    font-size: calc(17px * var(--scale));
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 46px;
+  }
+  .cal-day.today {
+    box-shadow: 0 0 0 2px var(--key) inset;
+  }
+  .cal-day.all {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .cal-day.part {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .cal-day.selected {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .cal-dot {
+    font-size: 11px;
+    line-height: 1;
+    margin-top: 2px;
+  }
+
+  /* Forms */
+  .field-label {
+    display: block;
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    margin: 14px 0 6px;
+  }
+  .input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-size: calc(18px * var(--scale));
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+  }
+  .input:focus { box-shadow: 0 0 0 2.5px var(--key); }
+  .chip-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .chip-row.three { grid-template-columns: repeat(3, 1fr); }
+  .chip {
+    min-height: 52px;
+    border: none;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0 10px;
+  }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  .manage-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .manage-row + .manage-row {
+    border-top: 1px solid var(--fill);
+  }
+  .manage-actions {
+    display: flex;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .small-btn {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-size: calc(15px * var(--scale));
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .small-btn.danger { background: var(--bad-bg); color: var(--bad); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 12px 20px;
+    border-radius: 999px;
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Bottom Tabs */
+  nav.tabs {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--card);
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+    z-index: 30;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    min-height: 58px;
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .tab-btn .ico { font-size: 22px; line-height: 1; }
+  .tab-btn.active {
+    background: var(--fill);
+    color: var(--text);
+  }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .sheet {
+    background: var(--card);
+    width: 100%;
+    max-width: 500px;
+    border-radius: 24px;
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .sheet h3 {
+    margin: 0 0 6px;
+    font-size: calc(22px * var(--scale));
+    font-weight: 900;
+  }
+  .sheet-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+  .empty {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 28px 18px;
+    text-align: center;
+    font-size: calc(18px * var(--scale));
+    color: var(--quiet);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body class="fs-lg">
+<div class="wrap">
+  <header>
+    <div>
+      <h1 class="date-big" id="todayTitle">오늘의 약</h1>
+      <p class="app-sub">효도 약수첩 · 한 번만 눌러 체크하세요</p>
+    </div>
+    <button class="fs-toggle" id="fontCycleBtn" aria-label="글자 크기 조절">글자 크게</button>
+  </header>
+
+  <!-- View 1: Today -->
+  <section id="view-today" class="view active">
+    <div class="summary-card" id="summaryCard">
+      <p class="summary-title" id="summaryTitle">오늘 드실 약을 불러오고 있어요</p>
+      <div class="summary-bar"><div class="summary-fill" id="summaryFill" style="width:0%"></div></div>
+      <p class="summary-note" id="summaryNote">약 카드를 크게 한 번 누르면 복용 시각까지 자동으로 저장돼요.</p>
+    </div>
+    <div id="todayGroups"></div>
+  </section>
+
+  <!-- View 2: Calendar -->
+  <section id="view-cal" class="view">
+    <div class="card">
+      <div class="cal-head">
+        <button class="cal-nav" id="prevMonthBtn" aria-label="이전 달">‹</button>
+        <h2 class="cal-title" id="calMonthTitle">2026년 12월</h2>
+        <button class="cal-nav" id="nextMonthBtn" aria-label="다음 달">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="card" id="calDetailCard">
+      <h3 class="slot-head" id="calDetailTitle" style="margin:0 0 10px;">선택한 날 기록</h3>
+      <div id="calDetailList"></div>
+    </div>
+  </section>
+
+  <!-- View 3: Manage & Family -->
+  <section id="view-manage" class="view">
+    <div class="card">
+      <h2 class="slot-head" style="margin:0 0 10px;">글자 크기</h2>
+      <div class="chip-row three" id="fontRow">
+        <button class="chip" data-fs="">보통</button>
+        <button class="chip active" data-fs="fs-lg">크게</button>
+        <button class="chip" data-fs="fs-xl">아주 크게</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+        <h2 class="slot-head" style="margin:0;">약 목록 관리</h2>
+        <button class="small-btn" id="openAddMedBtn" style="background:var(--key);color:var(--on-key);">+ 약 추가</button>
+      </div>
+      <div id="manageMedList"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="slot-head" style="margin:0 0 6px;">가족·단골 약국 연락</h2>
+      <p class="med-memo" style="margin:0 0 12px;">자녀에게 오늘 약 드셨는지 문자로 바로 보내거나 전화할 수 있어요.</p>
+      <label class="field-label" for="familyPhoneInput" style="margin-top:4px;">보호자(자녀) 전화번호</label>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="familyPhoneInput" class="input" type="tel" placeholder="예: 010-XXXX-XXXX">
+        <button class="small-btn" id="savePhoneBtn" style="background:var(--key);color:var(--on-key);flex:0 0 82px;">저장</button>
+      </div>
+      <div style="display:grid;gap:10px;">
+        <button class="btn ok" id="copyStatusBtn">오늘 복용 현황 글 보기</button>
+        <pre id="statusPreview" style="display:none;margin:0;padding:12px;border-radius:14px;background:var(--fill);color:var(--text);font-family:inherit;font-size:calc(15px * var(--scale));white-space:pre-wrap;user-select:text;-webkit-user-select:text;"></pre>
+        <button class="btn primary" id="callFamilyBtn" style="display:none;">보호자에게 전화하기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="하단 메뉴">
+  <button class="tab-btn active" data-tab="today"><span class="ico">💊</span><span>오늘의 약</span></button>
+  <button class="tab-btn" data-tab="cal"><span class="ico">📅</span><span>달력·기록</span></button>
+  <button class="tab-btn" data-tab="manage"><span class="ico">⚙️</span><span>약 관리</span></button>
+</nav>
+
+<!-- Add/Edit Med Modal -->
+<div class="modal-bg" id="medModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3 id="medModalTitle">새 약 추가</h3>
+    <label class="field-label" for="mName">약 이름</label>
+    <input id="mName" class="input" type="text" placeholder="예: 혈압약, 당뇨약">
+    <label class="field-label">언제 드시나요? (여러 개 선택 가능)</label>
+    <div class="chip-row" id="mSlotsRow">
+      <button type="button" class="chip active" data-slot="morning">🌅 아침</button>
+      <button type="button" class="chip" data-slot="noon">☀️ 점심</button>
+      <button type="button" class="chip" data-slot="evening">🌙 저녁</button>
+      <button type="button" class="chip" data-slot="night">🛏 자기 전</button>
+    </div>
+    <label class="field-label" for="mMemo">복용 안내 (선택)</label>
+    <input id="mMemo" class="input" type="text" placeholder="예: 식후 30분 · 1알">
+    <label class="field-label" for="mRemain">남은 알약 수 (선택 · 떨어지기 전에 알려드려요)</label>
+    <input id="mRemain" class="input" type="number" inputmode="numeric" placeholder="예: 30">
+    <div class="sheet-actions">
+      <button class="btn" id="cancelMedBtn">취소</button>
+      <button class="btn ok" id="saveMedBtn">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal-bg" id="delModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3>이 약을 목록에서 뺄까요?</h3>
+    <p class="med-memo" id="delMedName"></p>
+    <div class="sheet-actions">
+      <button class="btn" id="cancelDelBtn">취소</button>
+      <button class="btn danger" id="confirmDelBtn">빼기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SLOTS = [
+    { key: "morning", label: "아침", icon: "🌅" },
+    { key: "noon", label: "점심", icon: "☀️" },
+    { key: "evening", label: "저녁", icon: "🌙" },
+    { key: "night", label: "자기 전", icon: "🛏" }
+  ];
+
+  const DEFAULT_MEDS = [
+    { id: "sample_bp", name: "혈압약 (예시)", slots: ["morning"], memo: "아침 식후 30분 · 1알", remain: 14, sample: true },
+    { id: "sample_joint", name: "관절 영양제 (예시)", slots: ["noon"], memo: "점심 식후 · 2알", remain: 5, sample: true },
+    { id: "sample_lipid", name: "고지혈증약 (예시)", slots: ["evening"], memo: "저녁 식후 · 1알", remain: 20, sample: true }
+  ];
+
+  const LS_MED = "med_";
+  const LS_MED_DEL = "med_del_";
+  const LS_TAKEN = "taken_";
+  const LS_FONT = "pref_font";
+  const LS_PHONE = "pref_family_phone";
+
+  const pad = n => String(n).padStart(2, "0");
+  const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const timeNow = () => {
+    const d = new Date();
+    const h = d.getHours();
+    const ap = h < 12 ? "오전" : "오후";
+    const hh = h % 12 === 0 ? 12 : h % 12;
+    return `${ap} ${hh}:${pad(d.getMinutes())}`;
+  };
+  const dowKo = ["일", "월", "화", "수", "목", "금", "토"];
+  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function getMeds() {
+    const map = new Map();
+    DEFAULT_MEDS.forEach(m => {
+      if (localStorage.getItem(LS_MED_DEL + m.id) === "1") return;
+      const saved = localStorage.getItem(LS_MED + m.id);
+      if (saved) {
+        try { map.set(m.id, JSON.parse(saved)); return; } catch {}
+      }
+      map.set(m.id, { ...m });
+    });
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(LS_MED)) continue;
+      const id = k.slice(LS_MED.length);
+      if (map.has(id) || localStorage.getItem(LS_MED_DEL + id) === "1") continue;
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (obj && obj.name && Array.isArray(obj.slots)) map.set(id, obj);
+      } catch {}
+    }
+    return Array.from(map.values());
+  }
+
+  function getTakenTime(dKey, medId, slotKey) {
+    return localStorage.getItem(`${LS_TAKEN}${dKey}_${medId}_${slotKey}`) || "";
+  }
+
+  function toggleTaken(dKey, med, slotKey) {
+    const k = `${LS_TAKEN}${dKey}_${med.id}_${slotKey}`;
+    const already = localStorage.getItem(k);
+    if (already) {
+      localStorage.removeItem(k);
+      if (typeof med.remain === "number") {
+        med.remain += 1;
+        localStorage.setItem(LS_MED + med.id, JSON.stringify(med));
+      }
+      showToast("복용 표시를 취소했어요");
+    } else {
+      const t = timeNow();
+      localStorage.setItem(k, t);
+      if (typeof med.remain === "number" && med.remain > 0) {
+        med.remain -= 1;
+        localStorage.setItem(LS_MED + med.id, JSON.stringify(med));
+      }
+      showToast(`${med.name} 드셨어요! (${t})`);
+    }
+    renderToday();
+    renderManage();
+    renderCal();
+  }
+
+  function applyFont(cls) {
+    document.body.className = cls || "";
+    const label = cls === "fs-xl" ? "글자 아주 크게" : cls === "fs-lg" ? "글자 크게" : "글자 보통";
+    document.getElementById("fontCycleBtn").textContent = label;
+    document.querySelectorAll("#fontRow .chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.fs === (cls || ""));
+    });
+  }
+
+  function initHeader() {
+    const d = new Date();
+    document.getElementById("todayTitle").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${dowKo[d.getDay()]})`;
+    const savedFs = localStorage.getItem(LS_FONT);
+    applyFont(savedFs === null ? "fs-lg" : savedFs);
+    const ph = localStorage.getItem(LS_PHONE) || "";
+    document.getElementById("familyPhoneInput").value = ph;
+    updateCallBtn(ph);
+  }
+
+  function updateCallBtn(ph) {
+    const btn = document.getElementById("callFamilyBtn");
+    const clean = (ph || "").replace(/[^0-9+]/g, "");
+    if (clean) {
+      btn.textContent = `보호자 번호: ${ph} (길게 눌러 복사)`;
+      btn.style.display = "inline-flex";
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
+  function renderToday() {
+    const today = dateKey();
+    const meds = getMeds();
+    let total = 0;
+    let done = 0;
+    const htmlParts = [];
+
+    SLOTS.forEach(s => {
+      const list = meds.filter(m => (m.slots || []).includes(s.key));
+      if (!list.length) return;
+      const cards = list.map(m => {
+        total += 1;
+        const t = getTakenTime(today, m.id, s.key);
+        if (t) done += 1;
+        const lowTag = typeof m.remain === "number"
+          ? (m.remain <= 5
+              ? `<span class="tag bad">남은 약 ${m.remain}개 (채우기 필요)</span>`
+              : `<span class="tag">남은 약 ${m.remain}개</span>`)
+          : "";
+        return `
+          <button class="med-card ${t ? "done" : ""}" data-med="${esc(m.id)}" data-slot="${esc(s.key)}">
+            <div class="med-info">
+              <p class="med-name">${esc(m.name)}</p>
+              ${m.memo ? `<p class="med-memo">${esc(m.memo)}</p>` : ""}
+              <div class="med-tags">
+                ${t ? `<span class="tag ok">${esc(t)} 복용 완료</span>` : `<span class="tag warn">아직 안 드셨어요</span>`}
+                ${lowTag}
+              </div>
+            </div>
+            <div class="check-pill">${t ? "✓<br>먹었어요" : "누르기<br>체크"}</div>
+          </button>
+        `;
+      }).join("");
+      htmlParts.push(`
+        <section class="slot-group">
+          <h2 class="slot-head"><span class="slot-dot ${s.key}"></span>${s.icon} ${s.label}</h2>
+          <div class="med-list">${cards}</div>
+        </section>
+      `);
+    });
+
+    const box = document.getElementById("todayGroups");
+    box.innerHTML = htmlParts.length
+      ? htmlParts.join("")
+      : `<div class="empty">아직 등록된 약이 없어요.<br>아래 '약 관리'에서 추가해 주세요.</div>`;
+
+    box.querySelectorAll(".med-card").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const med = getMeds().find(x => x.id === btn.dataset.med);
+        if (!med) return;
+        toggleTaken(today, med, btn.dataset.slot);
+      });
+    });
+
+    const card = document.getElementById("summaryCard");
+    const title = document.getElementById("summaryTitle");
+    const note = document.getElementById("summaryNote");
+    const fill = document.getElementById("summaryFill");
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    fill.style.width = pct + "%";
+
+    if (total === 0) {
+      card.classList.remove("all-done");
+      title.textContent = "등록된 약이 없어요";
+      note.textContent = "아래 약 관리 탭에서 드시는 약을 등록해 보세요.";
+    } else if (done === total) {
+      card.classList.add("all-done");
+      title.textContent = `오늘 약 ${total}번 모두 드셨어요! 👏`;
+      note.textContent = "오늘도 건강하게 챙기셨네요. 잘하셨어요!";
+    } else {
+      card.classList.remove("all-done");
+      title.textContent = `오늘 ${total}번 중 ${done}번 드셨어요`;
+      note.textContent = `아직 ${total - done}번 남았어요. 카드를 크게 한 번 눌러 주세요.`;
+    }
+  }
+
+  // Calendar
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth();
+  let selDate = dateKey();
+
+  function renderCal() {
+    document.getElementById("calMonthTitle").textContent = `${calYear}년 ${calMonth + 1}월`;
+    const grid = document.getElementById("calGrid");
+    const dows = dowKo.map(d => `<div class="cal-dow">${d}</div>`).join("");
+    const first = new Date(calYear, calMonth, 1).getDay();
+    const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+    const today = dateKey();
+    const meds = getMeds();
+    let totalSlots = 0;
+    meds.forEach(m => totalSlots += (m.slots || []).length);
+
+    let cells = dows;
+    for (let i = 0; i < first; i++) cells += `<div></div>`;
+    for (let d = 1; d <= lastDate; d++) {
+      const dk = `${calYear}-${pad(calMonth + 1)}-${pad(d)}`;
+      let cnt = 0;
+      meds.forEach(m => (m.slots || []).forEach(sk => { if (getTakenTime(dk, m.id, sk)) cnt++; }));
+      let cls = "cal-day";
+      let mark = "";
+      if (dk === today) cls += " today";
+      if (dk === selDate) cls += " selected";
+      else if (totalSlots > 0 && cnt >= totalSlots) { cls += " all"; mark = "✓"; }
+      else if (cnt > 0) { cls += " part"; mark = `${cnt}`; }
+      cells += `<button class="${cls}" data-dk="${dk}"><span>${d}</span>${mark ? `<span class="cal-dot">${mark}</span>` : ""}</button>`;
+    }
+    grid.innerHTML = cells;
+    grid.querySelectorAll("[data-dk]").forEach(b => {
+      b.addEventListener("click", () => {
+        selDate = b.dataset.dk;
+        renderCal();
+      });
+    });
+
+    // Detail list
+    const [y, m, dd] = selDate.split("-");
+    document.getElementById("calDetailTitle").textContent = `${Number(m)}월 ${Number(dd)}일 기록`;
+    const dList = document.getElementById("calDetailList");
+    const rows = [];
+    SLOTS.forEach(s => {
+      meds.filter(x => (x.slots || []).includes(s.key)).forEach(med => {
+        const t = getTakenTime(selDate, med.id, s.key);
+        rows.push(`
+          <div class="manage-row">
+            <div>
+              <div style="font-weight:800;">${s.icon} ${esc(med.name)}</div>
+              <div class="med-memo" style="margin-top:2px;">${s.label}</div>
+            </div>
+            <span class="tag ${t ? "ok" : "warn"}">${t ? esc(t) + " 완료" : "미복용"}</span>
+          </div>
+        `);
+      });
+    });
+    dList.innerHTML = rows.length ? rows.join("") : `<div class="med-memo">등록된 약이 없어요.</div>`;
+  }
+
+  function renderManage() {
+    const meds = getMeds();
+    const box = document.getElementById("manageMedList");
+    if (!meds.length) {
+      box.innerHTML = `<p class="med-memo">등록된 약이 없어요. 위 '+ 약 추가'를 눌러 주세요.</p>`;
+      return;
+    }
+    box.innerHTML = meds.map(m => {
+      const slotTxt = (m.slots || []).map(sk => (SLOTS.find(s => s.key === sk) || {}).label || sk).join(" · ");
+      const remTxt = typeof m.remain === "number" ? ` · 남음 ${m.remain}개` : "";
+      return `
+        <div class="manage-row">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:900;font-size:calc(19px * var(--scale));">${esc(m.name)}</div>
+            <div class="med-memo" style="margin-top:2px;">${esc(slotTxt)}${esc(remTxt)}</div>
+          </div>
+          <div class="manage-actions">
+            <button class="small-btn" data-edit="${esc(m.id)}">수정</button>
+            <button class="small-btn danger" data-del="${esc(m.id)}">빼기</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    box.querySelectorAll("[data-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const med = getMeds().find(x => x.id === btn.dataset.edit);
+        if (!med) return;
+        editingMedId = med.id;
+        document.getElementById("medModalTitle").textContent = "약 정보 수정";
+        document.getElementById("mName").value = med.name || "";
+        document.getElementById("mMemo").value = med.memo || "";
+        document.getElementById("mRemain").value = typeof med.remain === "number" ? med.remain : "";
+        document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
+          c.classList.toggle("active", (med.slots || []).includes(c.dataset.slot));
+        });
+        document.getElementById("medModal").classList.add("open");
+      });
+    });
+
+    box.querySelectorAll("[data-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const med = getMeds().find(x => x.id === btn.dataset.del);
+        if (!med) return;
+        deletingMedId = med.id;
+        document.getElementById("delMedName").textContent = med.name;
+        document.getElementById("delModal").classList.add("open");
+      });
+    });
+  }
+
+  let editingMedId = null;
+  let deletingMedId = null;
+
+  // Events
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+  });
+
+  document.getElementById("fontCycleBtn").addEventListener("click", () => {
+    const stored = localStorage.getItem(LS_FONT);
+    const cur = stored === null ? "fs-lg" : stored;
+    const next = cur === "fs-lg" ? "fs-xl" : cur === "fs-xl" ? "" : "fs-lg";
+    localStorage.setItem(LS_FONT, next);
+    applyFont(next);
+  });
+
+  document.querySelectorAll("#fontRow .chip").forEach(c => {
+    c.addEventListener("click", () => {
+      const fs = c.dataset.fs;
+      localStorage.setItem(LS_FONT, fs);
+      applyFont(fs);
+    });
+  });
+
+  document.getElementById("prevMonthBtn").addEventListener("click", () => {
+    calMonth -= 1;
+    if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+    renderCal();
+  });
+  document.getElementById("nextMonthBtn").addEventListener("click", () => {
+    calMonth += 1;
+    if (calMonth > 11) { calMonth = 0; calYear += 1; }
+    renderCal();
+  });
+
+  document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
+    c.addEventListener("click", () => c.classList.toggle("active"));
+  });
+
+  document.getElementById("openAddMedBtn").addEventListener("click", () => {
+    editingMedId = null;
+    document.getElementById("medModalTitle").textContent = "새 약 추가";
+    document.getElementById("mName").value = "";
+    document.getElementById("mMemo").value = "";
+    document.getElementById("mRemain").value = "";
+    document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.slot === "morning");
+    });
+    document.getElementById("medModal").classList.add("open");
+  });
+
+  document.getElementById("cancelMedBtn").addEventListener("click", () => {
+    document.getElementById("medModal").classList.remove("open");
+  });
+
+  document.getElementById("saveMedBtn").addEventListener("click", () => {
+    const name = document.getElementById("mName").value.trim();
+    if (!name) { showToast("약 이름을 입력해 주세요"); return; }
+    const slots = Array.from(document.querySelectorAll("#mSlotsRow .chip.active")).map(c => c.dataset.slot);
+    if (!slots.length) { showToast("드시는 시간을 1개 이상 골라 주세요"); return; }
+    const memo = document.getElementById("mMemo").value.trim();
+    const remStr = document.getElementById("mRemain").value.trim();
+    const remain = remStr !== "" ? Math.max(0, Number(remStr) || 0) : null;
+    const id = editingMedId || ("m_" + Date.now().toString(36));
+    localStorage.setItem(LS_MED + id, JSON.stringify({ id, name, slots, memo, remain }));
+    localStorage.removeItem(LS_MED_DEL + id);
+    document.getElementById("medModal").classList.remove("open");
+    showToast("저장했어요!");
+    renderToday();
+    renderManage();
+    renderCal();
+  });
+
+  document.getElementById("cancelDelBtn").addEventListener("click", () => {
+    deletingMedId = null;
+    document.getElementById("delModal").classList.remove("open");
+  });
+  document.getElementById("confirmDelBtn").addEventListener("click", () => {
+    if (deletingMedId) {
+      localStorage.setItem(LS_MED_DEL + deletingMedId, "1");
+      localStorage.removeItem(LS_MED + deletingMedId);
+      deletingMedId = null;
+      showToast("목록에서 뺐어요");
+    }
+    document.getElementById("delModal").classList.remove("open");
+    renderToday();
+    renderManage();
+    renderCal();
+  });
+
+  document.getElementById("savePhoneBtn").addEventListener("click", () => {
+    const ph = document.getElementById("familyPhoneInput").value.trim();
+    localStorage.setItem(LS_PHONE, ph);
+    updateCallBtn(ph);
+    showToast("번호를 저장했어요");
+  });
+
+  document.getElementById("copyStatusBtn").addEventListener("click", () => {
+    const today = dateKey();
+    const meds = getMeds();
+    const lines = [`[효도 약수첩] ${document.getElementById("todayTitle").textContent} 복용 현황`];
+    SLOTS.forEach(s => {
+      meds.filter(m => (m.slots || []).includes(s.key)).forEach(m => {
+        const t = getTakenTime(today, m.id, s.key);
+        lines.push(`- ${s.label} ${m.name}: ${t ? t + " 복용 완료" : "아직 미복용"}`);
+      });
+    });
+    const box = document.getElementById("statusPreview");
+    box.textContent = lines.join("\n");
+    box.style.display = "block";
+    showToast("아래 글을 길게 눌러 복사하세요");
+  });
+
+  document.getElementById("callFamilyBtn").addEventListener("click", () => {
+    const ph = (localStorage.getItem(LS_PHONE) || "").trim();
+    const box = document.getElementById("statusPreview");
+    box.textContent = `보호자 연락처: ${ph}`;
+    box.style.display = "block";
+    showToast("아래 번호를 길게 눌러 전화·복사하세요");
+  });
+
+  initHeader();
+  renderToday();
+  renderManage();
+  renderCal();
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "appId": "com.sungiepoo.seniormedlog",
+  "appName": "효도 약수첩",
+  "webDir": "docs",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#F5F6F8"
+  }
+}
