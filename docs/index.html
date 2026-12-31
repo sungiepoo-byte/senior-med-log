@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E6B4E">
-<meta name="description" content="큰글씨로 한 번에 체크하는 약 복용 관리 — 오늘의 약, 달력 기록, 보호자 연락">
+<meta name="description" content="큰글씨로 한 번에 체크하는 약 복용 관리 — 오늘의 약, 달력 기록, 복용 시간 알림">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -559,6 +559,189 @@
     color: var(--quiet);
     font-weight: 700;
   }
+
+  /* Dose time & notification settings */
+  input[type="time"].input { color-scheme: light dark; }
+  .time-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .time-row-name {
+    flex: 0 0 auto;
+    font-size: calc(17px * var(--scale));
+    font-weight: 800;
+  }
+  .time-row .input {
+    width: auto;
+    flex: 1 1 auto;
+    max-width: 190px;
+    text-align: center;
+    font-weight: 800;
+  }
+  .toggle-btn {
+    width: 100%;
+    min-height: 66px;
+    border: none;
+    border-radius: 18px;
+    padding: 0 18px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: calc(19px * var(--scale));
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: transform 120ms ease-out;
+  }
+  .toggle-btn:active { transform: scale(0.97); }
+  .toggle-btn .state-pill {
+    flex: 0 0 auto;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--quiet);
+    font-size: calc(16px * var(--scale));
+    font-weight: 900;
+  }
+  .toggle-btn.on {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .toggle-btn.on .state-pill {
+    background: var(--ok);
+    color: var(--on-key);
+  }
+  .perm-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--fill);
+  }
+  .perm-row .perm-label {
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    min-width: 0;
+  }
+  .perm-row .small-btn {
+    width: 100%;
+    min-height: 52px;
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Top in-app notification banner */
+  .notify-banner {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 70;
+    background: var(--card);
+    border-bottom: 4px solid var(--ok);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    padding: calc(12px + env(safe-area-inset-top)) 14px 14px;
+    display: none;
+  }
+  .notify-banner.show { display: block; }
+  .nb-inner { max-width: 720px; margin: 0 auto; }
+  .nb-title {
+    margin: 0 0 6px;
+    font-size: calc(20px * var(--scale));
+    font-weight: 900;
+    color: var(--ok);
+  }
+  .nb-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .nb-item + .nb-item { border-top: 1px solid var(--fill); }
+  .nb-info { min-width: 0; }
+  .nb-name {
+    font-size: calc(21px * var(--scale));
+    font-weight: 900;
+    line-height: 1.25;
+  }
+  .nb-time {
+    margin-top: 2px;
+    font-size: calc(16px * var(--scale));
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .nb-taken {
+    flex: 0 0 auto;
+    min-height: 62px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 16px;
+    background: var(--ok);
+    color: var(--on-key);
+    font-family: inherit;
+    font-size: calc(18px * var(--scale));
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .nb-close {
+    width: 100%;
+    margin-top: 8px;
+    min-height: 52px;
+    border: none;
+    border-radius: 16px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Check-in completion notice */
+  .checkin-banner {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(680px, calc(100% - 24px));
+    z-index: 75;
+    border-radius: 22px;
+    padding: 16px 18px;
+    background: var(--ok);
+    color: var(--on-key);
+    font-size: calc(18px * var(--scale));
+    font-weight: 900;
+    line-height: 1.4;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    text-align: center;
+    display: none;
+    pointer-events: none;
+  }
+  @keyframes ciIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  .checkin-banner.show { display: block; animation: ciIn 180ms ease-out; }
+  .checkin-banner.cancel {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 0 0 2px var(--fill), 0 10px 30px rgba(0,0,0,0.18);
+  }
+  .checkin-banner .ci-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: calc(15px * var(--scale));
+    font-weight: 700;
+    opacity: 0.9;
+  }
 </style>
 </head>
 <body class="fs-lg">
@@ -597,7 +780,7 @@
     </div>
   </section>
 
-  <!-- View 3: Manage & Family -->
+  <!-- View 3: Manage & Notify -->
   <section id="view-manage" class="view">
     <div class="card">
       <h2 class="slot-head" style="margin:0 0 10px;">글자 크기</h2>
@@ -616,19 +799,50 @@
       <div id="manageMedList"></div>
     </div>
 
-    <div class="card">
-      <h2 class="slot-head" style="margin:0 0 6px;">가족·단골 약국 연락</h2>
-      <p class="med-memo" style="margin:0 0 12px;">자녀에게 오늘 약 드셨는지 문자로 바로 보내거나 전화할 수 있어요.</p>
-      <label class="field-label" for="familyPhoneInput" style="margin-top:4px;">보호자(자녀) 전화번호</label>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input id="familyPhoneInput" class="input" type="tel" placeholder="예: 010-XXXX-XXXX">
-        <button class="small-btn" id="savePhoneBtn" style="background:var(--key);color:var(--on-key);flex:0 0 82px;">저장</button>
+    <div class="card" id="notifyCard">
+      <h2 class="slot-head" style="margin:0 0 4px;">복용 시간 · 알림 설정</h2>
+
+      <button type="button" class="toggle-btn on" id="notifyToggleBtn" aria-pressed="true">
+        <span>전체 복용 알림</span><span class="state-pill" id="notifyToggleState">켜짐</span>
+      </button>
+
+      <p class="field-label" style="margin-top:18px;">시간대별 기본 시간</p>
+      <div class="time-row">
+        <span class="time-row-name">🌅 아침</span>
+        <input type="time" class="input" id="defTime_morning" value="08:00" aria-label="아침 기본 복용 시간">
       </div>
-      <div style="display:grid;gap:10px;">
-        <button class="btn ok" id="copyStatusBtn">오늘 복용 현황 글 보기</button>
-        <pre id="statusPreview" style="display:none;margin:0;padding:12px;border-radius:14px;background:var(--fill);color:var(--text);font-family:inherit;font-size:calc(15px * var(--scale));white-space:pre-wrap;user-select:text;-webkit-user-select:text;"></pre>
-        <button class="btn primary" id="callFamilyBtn" style="display:none;">보호자에게 전화하기</button>
+      <div class="time-row">
+        <span class="time-row-name">☀️ 점심</span>
+        <input type="time" class="input" id="defTime_noon" value="12:30" aria-label="점심 기본 복용 시간">
       </div>
+      <div class="time-row">
+        <span class="time-row-name">🌙 저녁</span>
+        <input type="time" class="input" id="defTime_evening" value="19:00" aria-label="저녁 기본 복용 시간">
+      </div>
+      <div class="time-row">
+        <span class="time-row-name">🛏 자기 전</span>
+        <input type="time" class="input" id="defTime_night" value="22:00" aria-label="자기 전 기본 복용 시간">
+      </div>
+
+      <p class="field-label" style="margin-top:18px;">알림 시점</p>
+      <div class="chip-row three" id="leadRow">
+        <button type="button" class="chip" data-lead="0">정시</button>
+        <button type="button" class="chip" data-lead="10">10분 전</button>
+        <button type="button" class="chip" data-lead="30">30분 전</button>
+      </div>
+
+      <button type="button" class="toggle-btn on" id="soundToggleBtn" aria-pressed="true" style="margin-top:16px;">
+        <span>알림 소리</span><span class="state-pill" id="soundToggleState">켜짐</span>
+      </button>
+
+      <div style="display:grid;gap:10px;margin-top:12px;">
+        <button type="button" class="btn ok" id="testNotifyBtn">알림 시험해 보기</button>
+        <div class="perm-row">
+          <span class="perm-label">브라우저 알림: <strong id="permState">확인 중</strong></span>
+          <button type="button" class="small-btn" id="askPermBtn">알림 허용하기</button>
+        </div>
+      </div>
+      <p class="med-memo" style="margin:14px 0 0;">웹/브라우저 알림 허용 시 알려 드리며, 화면을 열어 두었을 때도 소리·배너로 알려 드려요. (앱이 완전히 닫힌 상태의 백그라운드 알람은 기기 알람/설치형 앱이 필요해요.)</p>
     </div>
   </section>
 </div>
@@ -652,6 +866,7 @@
       <button type="button" class="chip" data-slot="evening">🌙 저녁</button>
       <button type="button" class="chip" data-slot="night">🛏 자기 전</button>
     </div>
+    <div id="mTimesWrap" aria-live="polite"></div>
     <label class="field-label" for="mMemo">복용 안내 (선택)</label>
     <input id="mMemo" class="input" type="text" placeholder="예: 식후 30분 · 1알">
     <label class="field-label" for="mRemain">남은 알약 수 (선택 · 떨어지기 전에 알려드려요)</label>
@@ -675,6 +890,18 @@
   </div>
 </div>
 
+<!-- Top in-app notification banner -->
+<div class="notify-banner" id="notifyBanner" role="alert" aria-live="assertive">
+  <div class="nb-inner">
+    <p class="nb-title" id="notifyBannerTitle">💊 약 드실 시간이에요</p>
+    <div id="notifyBannerList"></div>
+    <button type="button" class="nb-close" id="notifyBannerClose">닫기</button>
+  </div>
+</div>
+
+<!-- Check-in completion notice -->
+<div class="checkin-banner" id="checkinBanner" role="status" aria-live="polite"></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -696,7 +923,13 @@
   const LS_MED_DEL = "med_del_";
   const LS_TAKEN = "taken_";
   const LS_FONT = "pref_font";
-  const LS_PHONE = "pref_family_phone";
+  const LS_NOTIFY_ON = "pref_notify_on";
+  const LS_SOUND = "pref_notify_sound";
+  const LS_LEAD = "pref_notify_lead";
+  const LS_SLOT_TIME = "pref_slot_";
+  const LS_NOTIF_FIRED = "notif_";
+  const SLOT_DEFAULT_TIMES = { morning: "08:00", noon: "12:30", evening: "19:00", night: "22:00" };
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
   const pad = n => String(n).padStart(2, "0");
   const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -746,6 +979,21 @@
     return localStorage.getItem(`${LS_TAKEN}${dKey}_${medId}_${slotKey}`) || "";
   }
 
+  function getDefaultTime(slotKey) {
+    const saved = localStorage.getItem(LS_SLOT_TIME + slotKey);
+    return TIME_RE.test(saved || "") ? saved : (SLOT_DEFAULT_TIMES[slotKey] || "08:00");
+  }
+
+  function getMedTime(med, slotKey) {
+    const t = med && med.times && med.times[slotKey];
+    return TIME_RE.test(t || "") ? t : getDefaultTime(slotKey);
+  }
+
+  const toMin = hhmm => {
+    const parts = String(hhmm || "").split(":");
+    return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+  };
+
   function toggleTaken(dKey, med, slotKey) {
     const k = `${LS_TAKEN}${dKey}_${med.id}_${slotKey}`;
     const already = localStorage.getItem(k);
@@ -755,7 +1003,7 @@
         med.remain += 1;
         localStorage.setItem(LS_MED + med.id, JSON.stringify(med));
       }
-      showToast("복용 표시를 취소했어요");
+      showCheckin(`↩️ ${esc(med.name)} 복용 체크를 취소했어요.`, "", true);
     } else {
       const t = timeNow();
       localStorage.setItem(k, t);
@@ -763,7 +1011,26 @@
         med.remain -= 1;
         localStorage.setItem(LS_MED + med.id, JSON.stringify(med));
       }
-      showToast(`${med.name} 드셨어요! (${t})`);
+      // 체크인하면 그 약의 오늘 예약 알림은 완료 처리하고 열린 배너에서도 치워요
+      markAlertDone(dKey, med, slotKey);
+
+      const sched = getMedTime(med, slotKey);
+      let total = 0;
+      let done = 0;
+      getMeds().forEach(m => (m.slots || []).forEach(sk => {
+        total += 1;
+        if (getTakenTime(dKey, m.id, sk)) done += 1;
+      }));
+      const remainTxt = typeof med.remain === "number" ? `남음 ${med.remain}개` : "";
+      if (total > 0 && done >= total) {
+        showCheckin(`🎉 ${esc(med.name)} 복용 완료! 오늘 약을 모두 챙겨 드셨어요!`, remainTxt, false);
+      } else {
+        showCheckin(`✅ ${esc(med.name)} (${sched}) 복용 완료! 잘 챙겨 드셨어요.`, remainTxt, false);
+      }
+      playChime("done");
+      if (document.hidden && getNotifyOn()) {
+        sendBrowserNotification("✅ 복용 완료", `${med.name} (${sched}) 복용 완료!` + (remainTxt ? ` · ${remainTxt}` : ""));
+      }
     }
     renderToday();
     renderManage();
@@ -784,20 +1051,6 @@
     document.getElementById("todayTitle").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${dowKo[d.getDay()]})`;
     const savedFs = localStorage.getItem(LS_FONT);
     applyFont(savedFs === null ? "fs-lg" : savedFs);
-    const ph = localStorage.getItem(LS_PHONE) || "";
-    document.getElementById("familyPhoneInput").value = ph;
-    updateCallBtn(ph);
-  }
-
-  function updateCallBtn(ph) {
-    const btn = document.getElementById("callFamilyBtn");
-    const clean = (ph || "").replace(/[^0-9+]/g, "");
-    if (clean) {
-      btn.textContent = `보호자 번호: ${ph} (길게 눌러 복사)`;
-      btn.style.display = "inline-flex";
-    } else {
-      btn.style.display = "none";
-    }
   }
 
   function renderToday() {
@@ -825,6 +1078,7 @@
               <p class="med-name">${esc(m.name)}</p>
               ${m.memo ? `<p class="med-memo">${esc(m.memo)}</p>` : ""}
               <div class="med-tags">
+                <span class="tag">⏰ ${esc(getMedTime(m, s.key))}</span>
                 ${t ? `<span class="tag ok">${esc(t)} 복용 완료</span>` : `<span class="tag warn">아직 안 드셨어요</span>`}
                 ${lowTag}
               </div>
@@ -926,7 +1180,7 @@
           <div class="manage-row">
             <div>
               <div style="font-weight:800;">${s.icon} ${esc(med.name)}</div>
-              <div class="med-memo" style="margin-top:2px;">${s.label}</div>
+              <div class="med-memo" style="margin-top:2px;">${s.label} · ${esc(getMedTime(med, s.key))}</div>
             </div>
             <span class="tag ${t ? "ok" : "warn"}">${t ? esc(t) + " 완료" : "미복용"}</span>
           </div>
@@ -944,7 +1198,10 @@
       return;
     }
     box.innerHTML = meds.map(m => {
-      const slotTxt = (m.slots || []).map(sk => (SLOTS.find(s => s.key === sk) || {}).label || sk).join(" · ");
+      const slotTxt = (m.slots || []).map(sk => {
+        const label = (SLOTS.find(s => s.key === sk) || {}).label || sk;
+        return `${label} ${getMedTime(m, sk)}`;
+      }).join(" · ");
       const remTxt = typeof m.remain === "number" ? ` · 남음 ${m.remain}개` : "";
       return `
         <div class="manage-row">
@@ -969,9 +1226,15 @@
         document.getElementById("mName").value = med.name || "";
         document.getElementById("mMemo").value = med.memo || "";
         document.getElementById("mRemain").value = typeof med.remain === "number" ? med.remain : "";
+        mTimeMemory = {};
+        (med.slots || []).forEach(sk => {
+          const savedT = med.times && TIME_RE.test(med.times[sk] || "") ? med.times[sk] : "";
+          mTimeMemory[sk] = { value: savedT || getDefaultTime(sk), touched: !!savedT };
+        });
         document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
           c.classList.toggle("active", (med.slots || []).includes(c.dataset.slot));
         });
+        renderModalTimes();
         document.getElementById("medModal").classList.add("open");
       });
     });
@@ -989,6 +1252,39 @@
 
   let editingMedId = null;
   let deletingMedId = null;
+  let mTimeMemory = {};
+
+  function renderModalTimes() {
+    const wrap = document.getElementById("mTimesWrap");
+    if (!wrap) return;
+    const activeSlots = Array.from(document.querySelectorAll("#mSlotsRow .chip.active")).map(c => c.dataset.slot);
+    if (!activeSlots.length) {
+      wrap.innerHTML = `<p class="med-memo" style="margin-top:12px;">약을 드시는 시간대를 하나 이상 골라 주세요.</p>`;
+      return;
+    }
+    wrap.innerHTML = `<p class="field-label" style="margin-top:14px;">복용 시간</p>` + activeSlots.map(sk => {
+      const s = SLOTS.find(x => x.key === sk) || { label: sk, icon: "" };
+      const mem = mTimeMemory[sk];
+      const val = mem && TIME_RE.test(mem.value || "") ? mem.value : getDefaultTime(sk);
+      return `
+        <div class="time-row slot-time-row" data-slot="${esc(sk)}">
+          <span class="time-row-name">${s.icon} ${esc(s.label)}</span>
+          <input type="time" class="input slot-time-input" id="mTime_${esc(sk)}" data-slot="${esc(sk)}" value="${esc(val)}" aria-label="${esc(s.label)} 복용 시간">
+        </div>`;
+    }).join("");
+    wrap.querySelectorAll(".slot-time-input").forEach(inp => {
+      const save = () => {
+        const sk = inp.dataset.slot;
+        if (TIME_RE.test(inp.value)) mTimeMemory[sk] = { value: inp.value, touched: true };
+      };
+      inp.addEventListener("input", save);
+      inp.addEventListener("change", () => {
+        const sk = inp.dataset.slot;
+        if (!TIME_RE.test(inp.value)) inp.value = getDefaultTime(sk);
+        save();
+      });
+    });
+  }
 
   // Events
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -1029,11 +1325,15 @@
   });
 
   document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
-    c.addEventListener("click", () => c.classList.toggle("active"));
+    c.addEventListener("click", () => {
+      c.classList.toggle("active");
+      renderModalTimes();
+    });
   });
 
   document.getElementById("openAddMedBtn").addEventListener("click", () => {
     editingMedId = null;
+    mTimeMemory = {};
     document.getElementById("medModalTitle").textContent = "새 약 추가";
     document.getElementById("mName").value = "";
     document.getElementById("mMemo").value = "";
@@ -1041,6 +1341,7 @@
     document.querySelectorAll("#mSlotsRow .chip").forEach(c => {
       c.classList.toggle("active", c.dataset.slot === "morning");
     });
+    renderModalTimes();
     document.getElementById("medModal").classList.add("open");
   });
 
@@ -1056,8 +1357,20 @@
     const memo = document.getElementById("mMemo").value.trim();
     const remStr = document.getElementById("mRemain").value.trim();
     const remain = remStr !== "" ? Math.max(0, Number(remStr) || 0) : null;
+    const times = {};
+    document.querySelectorAll("#mTimesWrap .slot-time-input").forEach(inp => {
+      const sk = inp.dataset.slot;
+      if (!sk) return;
+      times[sk] = TIME_RE.test(inp.value) ? inp.value : getDefaultTime(sk);
+    });
+    slots.forEach(sk => {
+      if (!times[sk]) {
+        const mem = mTimeMemory[sk];
+        times[sk] = mem && TIME_RE.test(mem.value || "") ? mem.value : getDefaultTime(sk);
+      }
+    });
     const id = editingMedId || ("m_" + Date.now().toString(36));
-    localStorage.setItem(LS_MED + id, JSON.stringify({ id, name, slots, memo, remain }));
+    localStorage.setItem(LS_MED + id, JSON.stringify({ id, name, slots, memo, remain, times }));
     localStorage.removeItem(LS_MED_DEL + id);
     document.getElementById("medModal").classList.remove("open");
     showToast("저장했어요!");
@@ -1083,41 +1396,355 @@
     renderCal();
   });
 
-  document.getElementById("savePhoneBtn").addEventListener("click", () => {
-    const ph = document.getElementById("familyPhoneInput").value.trim();
-    localStorage.setItem(LS_PHONE, ph);
-    updateCallBtn(ph);
-    showToast("번호를 저장했어요");
-  });
+  // ---------- 복용 알림 & 체크인 안내 ----------
+  let bannerItems = [];
+  let checkinTimer = null;
+  let audioCtx = null;
 
-  document.getElementById("copyStatusBtn").addEventListener("click", () => {
-    const today = dateKey();
-    const meds = getMeds();
-    const lines = [`[효도 약수첩] ${document.getElementById("todayTitle").textContent} 복용 현황`];
-    SLOTS.forEach(s => {
-      meds.filter(m => (m.slots || []).includes(s.key)).forEach(m => {
-        const t = getTakenTime(today, m.id, s.key);
-        lines.push(`- ${s.label} ${m.name}: ${t ? t + " 복용 완료" : "아직 미복용"}`);
+  const getNotifyOn = () => localStorage.getItem(LS_NOTIFY_ON) !== "0";
+  const getSoundOn = () => localStorage.getItem(LS_SOUND) !== "0";
+  const getLeadMin = () => {
+    const v = Number(localStorage.getItem(LS_LEAD));
+    return v === 10 || v === 30 ? v : 0;
+  };
+  const firedKey = (dKey, medId, slotKey, hhmm) => `${LS_NOTIF_FIRED}${dKey}_${medId}_${slotKey}_${hhmm}`;
+
+  function playChime(kind) {
+    if (!getSoundOn()) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") {
+        const pr = audioCtx.resume();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+      const t0 = audioCtx.currentTime + 0.02;
+      const notes = kind === "done" ? [783.99, 1046.5] : [659.25, 783.99, 987.77];
+      const gap = kind === "done" ? 0.12 : 0.2;
+      const len = kind === "done" ? 0.45 : 0.6;
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = t0 + i * gap;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + len);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + len + 0.05);
       });
+    } catch (e) {}
+  }
+
+  function browserNotifySupported() {
+    return typeof window !== "undefined" && "Notification" in window;
+  }
+
+  function permLabel() {
+    if (!browserNotifySupported()) return "지원 안 함";
+    try {
+      if (Notification.permission === "granted") return "허용됨";
+      if (Notification.permission === "denied") return "차단됨";
+      return "허용 전";
+    } catch (e) {
+      return "지원 안 함";
+    }
+  }
+
+  function updatePermUI() {
+    const el = document.getElementById("permState");
+    const btn = document.getElementById("askPermBtn");
+    if (!el || !btn) return;
+    const label = permLabel();
+    el.textContent = label;
+    if (label === "허용됨") {
+      btn.textContent = "알림 허용됨";
+      btn.disabled = true;
+      btn.style.opacity = "0.6";
+    } else if (label === "차단됨") {
+      btn.textContent = "브라우저 설정에서 허용";
+      btn.disabled = false;
+      btn.style.opacity = "1";
+    } else if (label === "지원 안 함") {
+      btn.textContent = "지원 안 하는 환경";
+      btn.disabled = true;
+      btn.style.opacity = "0.6";
+    } else {
+      btn.textContent = "알림 허용하기";
+      btn.disabled = false;
+      btn.style.opacity = "1";
+    }
+  }
+
+  async function askPermission() {
+    if (!browserNotifySupported()) {
+      showToast("이 환경에서는 브라우저 알림을 지원하지 않아요. 화면 배너로 알려 드릴게요");
+      return;
+    }
+    try {
+      if (Notification.permission === "granted") {
+        updatePermUI();
+        showToast("이미 브라우저 알림이 허용되어 있어요");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        updatePermUI();
+        showToast("브라우저 설정에서 알림을 허용으로 바꿔 주세요");
+        return;
+      }
+      const res = await Notification.requestPermission();
+      updatePermUI();
+      showToast(res === "granted" ? "브라우저 알림을 허용했어요!" : "알림이 허용되지 않았어요. 화면 배너로 알려 드릴게요");
+    } catch (e) {
+      updatePermUI();
+      showToast("알림 권한을 요청하지 못했어요. 화면 배너로 알려 드릴게요");
+    }
+  }
+
+  async function sendBrowserNotification(title, body, tag) {
+    try {
+      if (!browserNotifySupported() || Notification.permission !== "granted") return;
+      const opts = { body: body || "", tag: tag || "senior-med-log", renotify: true };
+      let shown = false;
+      try {
+        if ("serviceWorker" in navigator && navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === "function") {
+            await reg.showNotification(title, opts);
+            shown = true;
+          }
+        }
+      } catch (e) {
+        shown = false;
+      }
+      if (!shown) {
+        try { new Notification(title, opts); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
+  function renderBanner() {
+    const el = document.getElementById("notifyBanner");
+    const list = document.getElementById("notifyBannerList");
+    if (!el || !list) return;
+    if (!bannerItems.length) {
+      el.classList.remove("show");
+      list.innerHTML = "";
+      return;
+    }
+    list.innerHTML = bannerItems.map((it, i) => `
+      <div class="nb-item">
+        <div class="nb-info">
+          <div class="nb-name">${esc(it.name)}</div>
+          <div class="nb-time">${esc(it.timeLabel)}</div>
+        </div>
+        <button type="button" class="nb-taken" data-nb-index="${i}">먹었어요</button>
+      </div>
+    `).join("");
+    el.classList.add("show");
+  }
+
+  function showAlertBanner(items, title) {
+    bannerItems = items;
+    const t = document.getElementById("notifyBannerTitle");
+    if (t) t.textContent = title || "💊 약 드실 시간이에요";
+    renderBanner();
+  }
+
+  function showCheckin(html, sub, isCancel) {
+    const el = document.getElementById("checkinBanner");
+    if (!el) return;
+    el.innerHTML = html + (sub ? `<span class="ci-sub">${esc(sub)}</span>` : "");
+    el.classList.toggle("cancel", !!isCancel);
+    el.classList.add("show");
+    clearTimeout(checkinTimer);
+    checkinTimer = setTimeout(() => el.classList.remove("show"), isCancel ? 2600 : 3800);
+  }
+
+  function markAlertDone(dKey, med, slotKey) {
+    try { localStorage.setItem(firedKey(dKey, med.id, slotKey, getMedTime(med, slotKey)), "1"); } catch (e) {}
+    const before = bannerItems.length;
+    bannerItems = bannerItems.filter(it => it.test || !(it.medId === med.id && it.slot === slotKey));
+    if (bannerItems.length !== before) renderBanner();
+  }
+
+  function pruneOldFired() {
+    try {
+      const todayPrefix = LS_NOTIF_FIRED + dateKey();
+      const remove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LS_NOTIF_FIRED) && !k.startsWith(todayPrefix)) remove.push(k);
+      }
+      remove.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  }
+
+  function checkNotifications() {
+    try {
+      if (!getNotifyOn()) return;
+      const now = new Date();
+      const dk = dateKey(now);
+      const cur = now.getHours() * 60 + now.getMinutes();
+      const lead = getLeadMin();
+      const due = [];
+      getMeds().forEach(m => {
+        (m.slots || []).forEach(sk => {
+          if (getTakenTime(dk, m.id, sk)) return;
+          const sched = getMedTime(m, sk);
+          const dueMin = Math.max(0, toMin(sched) - lead);
+          if (cur < dueMin || cur > dueMin + 180) return;
+          if (localStorage.getItem(firedKey(dk, m.id, sk, sched))) return;
+          if (bannerItems.some(it => !it.test && it.medId === m.id && it.slot === sk)) return;
+          due.push({ medId: m.id, slot: sk, name: m.name, sched });
+        });
+      });
+      if (!due.length) return;
+      const slotOf = k => SLOTS.find(x => x.key === k) || { label: k, icon: "" };
+      const items = due.map(d => {
+        const si = slotOf(d.slot);
+        return {
+          medId: d.medId,
+          slot: d.slot,
+          name: d.name,
+          timeLabel: `${si.icon} ${si.label} ${d.sched}${lead ? ` · ${lead}분 전 알림` : ""}`,
+          test: false
+        };
+      });
+      due.forEach(d => { try { localStorage.setItem(firedKey(dk, d.medId, d.slot, d.sched), "1"); } catch (e) {} });
+      const keep = bannerItems.filter(it => !it.test && !items.some(n => n.medId === it.medId && n.slot === it.slot));
+      showAlertBanner(keep.concat(items), "💊 약 드실 시간이에요");
+      playChime("alert");
+      due.forEach(d => {
+        const si = slotOf(d.slot);
+        sendBrowserNotification(`💊 ${si.label} 약 드실 시간이에요`, `${d.name} · ${si.label} ${d.sched}`);
+      });
+    } catch (e) {}
+  }
+
+  function updateToggleUI(btnId, stateId, on) {
+    const btn = document.getElementById(btnId);
+    const st = document.getElementById(stateId);
+    if (btn) {
+      btn.classList.toggle("on", !!on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (st) st.textContent = on ? "켜짐" : "꺼짐";
+  }
+
+  function initNotifySettings() {
+    updateToggleUI("notifyToggleBtn", "notifyToggleState", getNotifyOn());
+    updateToggleUI("soundToggleBtn", "soundToggleState", getSoundOn());
+    SLOTS.forEach(s => {
+      const inp = document.getElementById("defTime_" + s.key);
+      if (inp) inp.value = getDefaultTime(s.key);
     });
-    const box = document.getElementById("statusPreview");
-    box.textContent = lines.join("\n");
-    box.style.display = "block";
-    showToast("아래 글을 길게 눌러 복사하세요");
+    const lead = String(getLeadMin());
+    document.querySelectorAll("#leadRow .chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.lead === lead);
+    });
+    updatePermUI();
+  }
+
+  // 알림 배너 버튼
+  document.getElementById("notifyBannerList").addEventListener("click", e => {
+    const btn = e.target && e.target.closest ? e.target.closest("[data-nb-index]") : null;
+    if (!btn) return;
+    const idx = Number(btn.dataset.nbIndex);
+    const item = bannerItems[idx];
+    if (!item) return;
+    if (item.test) {
+      bannerItems = [];
+      renderBanner();
+      showToast("알림 시험 완료! 실제 알림에서는 먹었어요를 누르면 복용 체크돼요");
+      return;
+    }
+    const med = getMeds().find(m => m.id === item.medId);
+    if (med && !getTakenTime(dateKey(), med.id, item.slot)) {
+      toggleTaken(dateKey(), med, item.slot);
+    } else {
+      bannerItems.splice(idx, 1);
+      renderBanner();
+    }
+  });
+  document.getElementById("notifyBannerClose").addEventListener("click", () => {
+    bannerItems = [];
+    renderBanner();
   });
 
-  document.getElementById("callFamilyBtn").addEventListener("click", () => {
-    const ph = (localStorage.getItem(LS_PHONE) || "").trim();
-    const box = document.getElementById("statusPreview");
-    box.textContent = `보호자 연락처: ${ph}`;
-    box.style.display = "block";
-    showToast("아래 번호를 길게 눌러 전화·복사하세요");
+  // 복용 시간 · 알림 설정 카드
+  document.getElementById("notifyToggleBtn").addEventListener("click", () => {
+    const next = !getNotifyOn();
+    localStorage.setItem(LS_NOTIFY_ON, next ? "1" : "0");
+    updateToggleUI("notifyToggleBtn", "notifyToggleState", next);
+    showToast(next ? "복용 알림을 켰어요" : "복용 알림을 껐어요");
+  });
+
+  document.getElementById("soundToggleBtn").addEventListener("click", () => {
+    const next = !getSoundOn();
+    localStorage.setItem(LS_SOUND, next ? "1" : "0");
+    updateToggleUI("soundToggleBtn", "soundToggleState", next);
+    showToast(next ? "알림 소리를 켰어요" : "알림 소리를 껐어요");
+  });
+
+  SLOTS.forEach(s => {
+    const inp = document.getElementById("defTime_" + s.key);
+    if (!inp) return;
+    inp.addEventListener("change", () => {
+      const v = TIME_RE.test(inp.value) ? inp.value : SLOT_DEFAULT_TIMES[s.key];
+      inp.value = v;
+      localStorage.setItem(LS_SLOT_TIME + s.key, v);
+      showToast(`${s.label} 기본 시간을 ${v}로 저장했어요`);
+      renderToday();
+      renderManage();
+      renderCal();
+    });
+  });
+
+  document.querySelectorAll("#leadRow .chip").forEach(c => {
+    c.addEventListener("click", () => {
+      const v = c.dataset.lead === "10" ? "10" : c.dataset.lead === "30" ? "30" : "0";
+      localStorage.setItem(LS_LEAD, v);
+      document.querySelectorAll("#leadRow .chip").forEach(x => x.classList.toggle("active", x === c));
+      showToast(v === "0" ? "정시에 알려 드릴게요" : `${v}분 전에 미리 알려 드릴게요`);
+    });
+  });
+
+  document.getElementById("askPermBtn").addEventListener("click", () => { askPermission(); });
+
+  document.getElementById("testNotifyBtn").addEventListener("click", () => {
+    const sample = getMeds()[0];
+    const slotKey = sample && Array.isArray(sample.slots) && sample.slots[0] ? sample.slots[0] : "morning";
+    const si = SLOTS.find(x => x.key === slotKey) || { label: "아침", icon: "🌅" };
+    const t = sample ? getMedTime(sample, slotKey) : getDefaultTime(slotKey);
+    showAlertBanner([{
+      test: true,
+      medId: null,
+      slot: null,
+      name: "알림 시험 · " + (sample ? sample.name : "약 이름"),
+      timeLabel: `${si.icon} ${si.label} ${t} · 이렇게 알려 드려요`
+    }], "💊 알림 시험해 보기");
+    playChime("alert");
+    sendBrowserNotification("💊 효도 약수첩 · 알림 시험", "약 드실 시간에 이렇게 알려 드릴게요.");
+    showToast(getSoundOn() ? "알림 배너와 소리를 시험했어요" : "알림 배너를 시험했어요 (소리 꺼짐)");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkNotifications();
   });
 
   initHeader();
+  initNotifySettings();
+  pruneOldFired();
   renderToday();
   renderManage();
   renderCal();
+  checkNotifications();
+  setInterval(checkNotifications, 20000);
 })();
 </script>
 <script>
