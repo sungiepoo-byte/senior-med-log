@@ -83,14 +83,17 @@
 
   /* Header */
   header {
+    margin-bottom: 14px;
+  }
+  .head-top {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 14px;
   }
   .date-big {
     margin: 0;
+    min-width: 0;
     font-size: calc(26px * var(--scale));
     font-weight: 900;
     letter-spacing: -0.02em;
@@ -229,6 +232,12 @@
     font-size: calc(16px * var(--scale));
     font-weight: 600;
     color: var(--quiet);
+  }
+  .med-meta {
+    margin-top: 2px;
+  }
+  .med-meta .meta-item {
+    white-space: nowrap;
   }
   .med-tags {
     display: flex;
@@ -747,11 +756,11 @@
 <body class="fs-lg">
 <div class="wrap">
   <header>
-    <div>
+    <div class="head-top">
       <h1 class="date-big" id="todayTitle">오늘의 약</h1>
-      <p class="app-sub">효도 약수첩 · 한 번만 눌러 체크하세요</p>
+      <button class="fs-toggle" id="fontCycleBtn" aria-label="글자 크기 조절">글자 크게</button>
     </div>
-    <button class="fs-toggle" id="fontCycleBtn" aria-label="글자 크기 조절">글자 크게</button>
+    <p class="app-sub" id="appSub">먹은 약을 눌러 체크해요</p>
   </header>
 
   <!-- View 1: Today -->
@@ -1046,9 +1055,21 @@
     });
   }
 
+  const TAB_SUB = {
+    today: "먹은 약을 눌러 체크해요",
+    cal: "날짜별 복용 기록",
+    manage: "약 목록 · 알림 관리"
+  };
+
+  function setTabSub(tab) {
+    const el = document.getElementById("appSub");
+    if (el) el.textContent = TAB_SUB[tab] || TAB_SUB.today;
+  }
+
   function initHeader() {
     const d = new Date();
     document.getElementById("todayTitle").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${dowKo[d.getDay()]})`;
+    setTabSub("today");
     const savedFs = localStorage.getItem(LS_FONT);
     applyFont(savedFs === null ? "fs-lg" : savedFs);
   }
@@ -1198,16 +1219,18 @@
       return;
     }
     box.innerHTML = meds.map(m => {
-      const slotTxt = (m.slots || []).map(sk => {
+      const metaParts = (m.slots || []).map((sk, i) => {
         const label = (SLOTS.find(s => s.key === sk) || {}).label || sk;
-        return `${label} ${getMedTime(m, sk)}`;
-      }).join(" · ");
-      const remTxt = typeof m.remain === "number" ? ` · 남음 ${m.remain}개` : "";
+        return `<span class="meta-item">${i ? "· " : ""}${esc(label)} ${esc(getMedTime(m, sk))}</span>`;
+      });
+      if (typeof m.remain === "number") {
+        metaParts.push(`<span class="meta-item">· 남음 ${m.remain}개</span>`);
+      }
       return `
         <div class="manage-row">
           <div style="min-width:0;flex:1;">
             <div style="font-weight:900;font-size:calc(19px * var(--scale));">${esc(m.name)}</div>
-            <div class="med-memo" style="margin-top:2px;">${esc(slotTxt)}${esc(remTxt)}</div>
+            <div class="med-memo med-meta">${metaParts.join(" ")}</div>
           </div>
           <div class="manage-actions">
             <button class="small-btn" data-edit="${esc(m.id)}">수정</button>
@@ -1293,6 +1316,7 @@
       btn.classList.add("active");
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      setTabSub(btn.dataset.tab);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
   });
