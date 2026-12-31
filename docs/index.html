@@ -847,11 +847,15 @@
       <div style="display:grid;gap:10px;margin-top:12px;">
         <button type="button" class="btn ok" id="testNotifyBtn">알림 시험해 보기</button>
         <div class="perm-row">
-          <span class="perm-label">브라우저 알림: <strong id="permState">확인 중</strong></span>
+          <span class="perm-label"><span id="permLabelText">브라우저 알림</span>: <strong id="permState">확인 중</strong></span>
           <button type="button" class="small-btn" id="askPermBtn">알림 허용하기</button>
         </div>
+        <div class="perm-row" id="exactAlarmRow" style="display:none;">
+          <span class="perm-label">정확한 시간 알림: <strong id="exactState">확인 중</strong></span>
+          <button type="button" class="small-btn" id="exactPermBtn">권한 켜기</button>
+        </div>
       </div>
-      <p class="med-memo" style="margin:14px 0 0;">웹/브라우저 알림 허용 시 알려 드리며, 화면을 열어 두었을 때도 소리·배너로 알려 드려요. (앱이 완전히 닫힌 상태의 백그라운드 알람은 기기 알람/설치형 앱이 필요해요.)</p>
+      <p class="med-memo" id="notifyNote" style="margin:14px 0 0;">웹/브라우저 알림 허용 시 알려 드리며, 화면을 열어 두었을 때도 소리·배너로 알려 드려요. (앱이 완전히 닫힌 상태의 백그라운드 알람은 기기 알람/설치형 앱이 필요해요.)</p>
     </div>
   </section>
 </div>
@@ -1044,6 +1048,7 @@
     renderToday();
     renderManage();
     renderCal();
+    syncNativeAlarms();
   }
 
   function applyFont(cls) {
@@ -1401,6 +1406,7 @@
     renderToday();
     renderManage();
     renderCal();
+    syncNativeAlarms();
   });
 
   document.getElementById("cancelDelBtn").addEventListener("click", () => {
@@ -1418,6 +1424,7 @@
     renderToday();
     renderManage();
     renderCal();
+    syncNativeAlarms();
   });
 
   // ---------- 복용 알림 & 체크인 안내 ----------
@@ -1432,6 +1439,188 @@
     return v === 10 || v === 30 ? v : 0;
   };
   const firedKey = (dKey, medId, slotKey, hhmm) => `${LS_NOTIF_FIRED}${dKey}_${medId}_${slotKey}_${hhmm}`;
+
+  // ---------- 안드로이드 앱 네이티브 백그라운드 알림 연동 ----------
+  let medAlarmBridge = null;
+  let nativePermAsked = false;
+  let nativeStatus = null;
+  let lastNativeDateKey = "";
+  let nativeDraining = false;
+
+  function isNativeApp() {
+    try {
+      const C = window.Capacitor;
+      return !!(C && typeof C.isNativePlatform === "function" && C.isNativePlatform());
+    } catch (e) { return false; }
+  }
+
+  function getMedAlarm() {
+    if (!isNativeApp()) return null;
+    const C = window.Capacitor;
+    if (!C) return null;
+    try {
+      if (C.Plugins && C.Plugins.MedAlarm) return C.Plugins.MedAlarm;
+      if (medAlarmBridge) return medAlarmBridge;
+      if (typeof C.nativePromise !== "function") return null;
+      const call = (method, opts) => C.nativePromise("MedAlarm", method, opts || {});
+      medAlarmBridge = {
+        sync: opts => call("sync", opts),
+        getPendingActions: () => call("getPendingActions"),
+        getStatus: () => call("getStatus"),
+        requestPermissions: () => call("requestPermissions"),
+        checkPermissions: () => call("checkPermissions"),
+        openNotificationSettings: () => call("openNotificationSettings"),
+        openExactAlarmSettings: () => call("openExactAlarmSettings"),
+        testNotification: () => call("testNotification"),
+        addListener: (eventName, cb) => (typeof C.addListener === "function" ? C.addListener("MedAlarm", eventName, cb) : { remove: async () => {} })
+      };
+      return medAlarmBridge;
+    } catch (e) { return null; }
+  }
+
+  function buildNativeSchedule() {
+    const entries = [];
+    const lead = getLeadMin();
+    getMeds().forEach(m => {
+      (m.slots || []).forEach(sk => {
+        const si = SLOTS.find(x => x.key === sk) || { label: sk };
+        const time = getMedTime(m, sk);
+        const triggerMin = ((toMin(time) - lead) % 1440 + 1440) % 1440;
+        entries.push({
+          medId: m.id,
+          slot: sk,
+          medName: m.name || "약",
+          memo: m.memo || "",
+          slotLabel: si.label,
+          time,
+          triggerMin,
+          sound: getSoundOn() ? 1 : 0
+        });
+      });
+    });
+    const dk = dateKey();
+    const takenToday = {};
+    getMeds().forEach(m => (m.slots || []).forEach(sk => {
+      const t = getTakenTime(dk, m.id, sk);
+      if (t) takenToday[`${m.id}|${sk}`] = t;
+    }));
+    return { notifyOn: getNotifyOn() ? 1 : 0, leadMin: lead, dateKey: dk, entries, takenToday };
+  }
+
+  function syncNativeAlarms() {
+    if (!isNativeApp()) return;
+    const p = getMedAlarm();
+    if (!p || typeof p.sync !== "function") return;
+    lastNativeDateKey = dateKey();
+    try {
+      Promise.resolve(p.sync({ schedule: buildNativeSchedule() })).catch(() => {});
+    } catch (e) {}
+  }
+
+  function applyNativeAction(a) {
+    if (!a || a.type !== "taken") return;
+    const dk = a.dateKey || dateKey();
+    const medId = a.medId;
+    const slot = a.slot;
+    if (!medId || !slot) return;
+    const med = getMeds().find(m => m.id === medId);
+    if (!med) return;
+    const key = `${LS_TAKEN}${dk}_${medId}_${slot}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, a.timeLabel || timeNow());
+    if (typeof med.remain === "number" && med.remain > 0) {
+      med.remain -= 1;
+      localStorage.setItem(LS_MED + med.id, JSON.stringify(med));
+    }
+    markAlertDone(dk, med, slot);
+    renderToday();
+    renderManage();
+    renderCal();
+    const remainTxt = typeof med.remain === "number" ? `남음 ${med.remain}개` : "";
+    if (dk === dateKey()) {
+      showCheckin(`✅ ${esc(med.name)} 복용 완료! 알림 창에서 체크했어요.`, remainTxt, false);
+      showToast(`✅ ${med.name} 복용 완료로 기록했어요`);
+    } else {
+      showToast(`✅ ${dk.slice(5)} ${med.name} 복용 완료로 기록했어요`);
+    }
+  }
+
+  async function drainNativeActions() {
+    if (!isNativeApp() || nativeDraining) return;
+    const p = getMedAlarm();
+    if (!p || typeof p.getPendingActions !== "function") return;
+    nativeDraining = true;
+    try {
+      const res = await p.getPendingActions();
+      const actions = (res && Array.isArray(res.actions)) ? res.actions : [];
+      if (actions.length) {
+        actions.forEach(a => applyNativeAction(a));
+        syncNativeAlarms();
+      }
+    } catch (e) {} finally { nativeDraining = false; }
+  }
+
+  function renderNativeStatus(st) {
+    if (!st) return;
+    nativeStatus = st;
+    const el = document.getElementById("permState");
+    const btn = document.getElementById("askPermBtn");
+    if (el) el.textContent = st.notifyGranted ? "허용됨" : "허용 전";
+    if (btn) {
+      btn.textContent = st.notifyGranted ? "알림 허용됨" : "알림 허용하기";
+      btn.disabled = !!st.notifyGranted;
+      btn.style.opacity = st.notifyGranted ? "0.6" : "1";
+    }
+    const row = document.getElementById("exactAlarmRow");
+    const exEl = document.getElementById("exactState");
+    const exBtn = document.getElementById("exactPermBtn");
+    if (row) row.style.display = st.canAskExact === false ? "none" : "flex";
+    if (exEl && exBtn) {
+      exEl.textContent = st.exactAlarm ? "허용됨" : "꺼짐 (조금 늦게 울릴 수 있어요)";
+      exBtn.textContent = st.exactAlarm ? "허용됨" : "권한 켜기";
+      exBtn.disabled = !!st.exactAlarm;
+      exBtn.style.opacity = st.exactAlarm ? "0.6" : "1";
+    }
+  }
+
+  async function refreshNativeStatus(askIfNeeded, forceAsk) {
+    if (!isNativeApp()) return null;
+    const p = getMedAlarm();
+    if (!p || typeof p.getStatus !== "function") return null;
+    let st = null;
+    try { st = await p.getStatus(); } catch (e) { return null; }
+    if (st && !st.notifyGranted && askIfNeeded && (forceAsk || !nativePermAsked)) {
+      nativePermAsked = true;
+      try { await p.requestPermissions(); } catch (e) {}
+      try { st = await p.getStatus(); } catch (e) {}
+    }
+    renderNativeStatus(st);
+    return st;
+  }
+
+  function setupNativeUI() {
+    if (!isNativeApp()) return;
+    const pt = document.getElementById("permLabelText");
+    if (pt) pt.textContent = "알림 권한";
+    const note = document.getElementById("notifyNote");
+    if (note) note.textContent = "설치한 앱에서는 화면을 닫아도 설정한 복용 시간에 알림 창이 떠요. 알림 창의 '복용'을 누르면 복용 완료로 자동 기록되고, '나중에 다시 알림'을 누르면 10분 뒤에 다시 알려 드려요.";
+    const row = document.getElementById("exactAlarmRow");
+    if (row) row.style.display = "flex";
+  }
+
+  function bindNativeEvents() {
+    if (!isNativeApp()) return;
+    const p = getMedAlarm();
+    if (!p || typeof p.addListener !== "function") return;
+    try {
+      p.addListener("action", data => {
+        if (data && data.type === "taken") {
+          applyNativeAction(data);
+          syncNativeAlarms();
+        }
+      });
+    } catch (e) {}
+  }
 
   function playChime(kind) {
     if (!getSoundOn()) return;
@@ -1480,6 +1669,7 @@
   }
 
   function updatePermUI() {
+    if (isNativeApp()) { refreshNativeStatus(false); return; }
     const el = document.getElementById("permState");
     const btn = document.getElementById("askPermBtn");
     if (!el || !btn) return;
@@ -1505,6 +1695,23 @@
   }
 
   async function askPermission() {
+    if (isNativeApp()) {
+      const p = getMedAlarm();
+      if (!p) { showToast("앱 알림 기능을 찾지 못했어요"); return; }
+      let st = await refreshNativeStatus(false);
+      if (st && !st.notifyGranted) {
+        try { await p.requestPermissions(); } catch (e) {}
+        st = await refreshNativeStatus(false);
+      }
+      if (st && !st.notifyGranted) {
+        try { await p.openNotificationSettings(); } catch (e) {}
+        showToast("앱 설정에서 알림을 허용으로 바꿔 주세요");
+      } else {
+        showToast("복용 알림을 허용했어요! 화면을 닫아도 알림 창이 떠요");
+      }
+      syncNativeAlarms();
+      return;
+    }
     if (!browserNotifySupported()) {
       showToast("이 환경에서는 브라우저 알림을 지원하지 않아요. 화면 배너로 알려 드릴게요");
       return;
@@ -1610,6 +1817,7 @@
 
   function checkNotifications() {
     try {
+      if (isNativeApp() && lastNativeDateKey !== dateKey()) syncNativeAlarms();
       if (!getNotifyOn()) return;
       const now = new Date();
       const dk = dateKey(now);
@@ -1705,6 +1913,8 @@
     const next = !getNotifyOn();
     localStorage.setItem(LS_NOTIFY_ON, next ? "1" : "0");
     updateToggleUI("notifyToggleBtn", "notifyToggleState", next);
+    if (next) refreshNativeStatus(true, true);
+    syncNativeAlarms();
     showToast(next ? "복용 알림을 켰어요" : "복용 알림을 껐어요");
   });
 
@@ -1712,6 +1922,7 @@
     const next = !getSoundOn();
     localStorage.setItem(LS_SOUND, next ? "1" : "0");
     updateToggleUI("soundToggleBtn", "soundToggleState", next);
+    syncNativeAlarms();
     showToast(next ? "알림 소리를 켰어요" : "알림 소리를 껐어요");
   });
 
@@ -1726,6 +1937,7 @@
       renderToday();
       renderManage();
       renderCal();
+      syncNativeAlarms();
     });
   });
 
@@ -1735,12 +1947,34 @@
       localStorage.setItem(LS_LEAD, v);
       document.querySelectorAll("#leadRow .chip").forEach(x => x.classList.toggle("active", x === c));
       showToast(v === "0" ? "정시에 알려 드릴게요" : `${v}분 전에 미리 알려 드릴게요`);
+      syncNativeAlarms();
     });
   });
 
   document.getElementById("askPermBtn").addEventListener("click", () => { askPermission(); });
 
-  document.getElementById("testNotifyBtn").addEventListener("click", () => {
+  document.getElementById("exactPermBtn").addEventListener("click", async () => {
+    const p = getMedAlarm();
+    if (!p || typeof p.openExactAlarmSettings !== "function") return;
+    try { await p.openExactAlarmSettings(); } catch (e) {}
+    showToast("'알람 및 리마인더'를 허용으로 켜 주세요");
+  });
+
+  document.getElementById("testNotifyBtn").addEventListener("click", async () => {
+    if (isNativeApp()) {
+      const p = getMedAlarm();
+      if (!p || typeof p.testNotification !== "function") { showToast("앱 알림 기능을 찾지 못했어요"); return; }
+      const st = await refreshNativeStatus(true, true);
+      if (!st || !st.notifyGranted) {
+        showToast("알림 권한을 허용해야 알림 창이 떠요");
+        return;
+      }
+      try {
+        await p.testNotification();
+        showToast("알림 창을 띄웠어요. '복용'·'나중에 다시 알림' 버튼을 눌러 보세요");
+      } catch (e) { showToast("알림 창을 띄우지 못했어요"); }
+      return;
+    }
     const sample = getMeds()[0];
     const slotKey = sample && Array.isArray(sample.slots) && sample.slots[0] ? sample.slots[0] : "morning";
     const si = SLOTS.find(x => x.key === slotKey) || { label: "아침", icon: "🌅" };
@@ -1758,17 +1992,31 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkNotifications();
+    if (!document.hidden) {
+      drainNativeActions();
+      refreshNativeStatus(false);
+      syncNativeAlarms();
+      checkNotifications();
+    }
   });
 
+  setupNativeUI();
+  bindNativeEvents();
   initHeader();
   initNotifySettings();
   pruneOldFired();
   renderToday();
   renderManage();
   renderCal();
+  if (isNativeApp()) {
+    refreshNativeStatus(getNotifyOn()).then(() => syncNativeAlarms());
+    drainNativeActions();
+  }
   checkNotifications();
-  setInterval(checkNotifications, 20000);
+  setInterval(() => {
+    checkNotifications();
+    if (isNativeApp()) drainNativeActions();
+  }, 20000);
 })();
 </script>
 <script>
